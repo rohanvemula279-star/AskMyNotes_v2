@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AskMyNotes — Intelligent PDF Q&A</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter + Space Grotesk for elegance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+
+    <script>
+        // Tailwind dark mode using class strategy
+        tailwind.config = { darkMode: 'class' };
+
+        // Apply saved theme before paint to prevent flash
+        (function () {
+            const saved = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = saved || (prefersDark ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', theme);
+            if (theme === 'dark') document.documentElement.classList.add('dark');
+        })();
+    </script>
+</head>
+
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden">
+
+    <!-- Animated background orbs -->
+    <div class="orbs" aria-hidden="true">
+        <span class="orb orb-1"></span>
+        <span class="orb orb-2"></span>
+        <span class="orb orb-3"></span>
+        <span class="orb orb-4"></span>
+    </div>
+
+    <!-- Noise / grain overlay -->
+    <div class="noise" aria-hidden="true"></div>
+
+    <!-- Theme toggle -->
+    <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Toggle theme">
+        <span class="theme-toggle-track">
+            <span class="theme-toggle-thumb">
+                <!-- Sun -->
+                <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="4" />
+                    <path
+                        d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                </svg>
+                <!-- Moon -->
+                <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+            </span>
+        </span>
+    </button>
+
+    <!-- HEADER -->
+    <header class="w-full pt-20 pb-12 px-6 text-center relative z-10 reveal">
+        <div class="max-w-3xl mx-auto">
+            <div class="logo-badge mx-auto mb-7">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="9" y1="13" x2="15" y2="13" />
+                    <line x1="9" y1="17" x2="15" y2="17" />
+                </svg>
+            </div>
+
+            <p class="kicker">INTELLIGENT PDF Q&A</p>
+
+            <h1 class="hero-title">
+                AskMyNotes
+            </h1>
+
+            <p class="hero-sub">
+                Upload a PDF. Ask a question. Get a grounded answer.
+            </p>
+
+            <div class="hero-divider" aria-hidden="true"></div>
+        </div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="flex-1 w-full px-6 pb-16 relative z-10">
+        <div class="max-w-3xl mx-auto space-y-6">
+
+            <!-- Upload Block -->
+            <section class="glass-card reveal" style="--delay: 0.1s">
+                <div class="card-header">
+                    <div class="card-icon icon-indigo">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                    </div>
+                    <label for="pdf-input" class="card-title">
+                        Upload your notes
+                        <span class="card-subtitle">PDF documents only</span>
+                    </label>
+                </div>
+
+                <div class="file-drop">
+                    <input type="file" id="pdf-input" accept="application/pdf">
+                </div>
+
+                <p id="upload-status" class="status-text"></p>
+            </section>
+
+            <!-- Question Block -->
+            <section class="glass-card reveal" style="--delay: 0.2s">
+                <div class="card-header">
+                    <div class="card-icon icon-purple">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" />
+                            <circle cx="12" cy="12" r="10" />
+                        </svg>
+                    </div>
+                    <label for="question" class="card-title">
+                        Your question
+                        <span class="card-subtitle">Be as specific as you like</span>
+                    </label>
+                </div>
+
+                <textarea id="question" rows="3" placeholder="e.g. Summarize chapter 2 in three bullet points..."
+                    class="elegant-textarea"></textarea>
+
+                <div class="action-row">
+                    <button id="ask-btn" type="button" class="primary-btn">
+                        <span class="btn-shine"></span>
+                        <span class="btn-content">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 12h14" />
+                                <path d="M12 5l7 7-7 7" />
+                            </svg>
+                            <span>Ask Question</span>
+                        </span>
+                    </button>
+                    <p id="status" class="status-text"></p>
+                </div>
+            </section>
+
+            <!-- Answer Panel -->
+            <section>
+                <div id="answer" hidden class="glass-card answer-card">
+                    <div class="card-header">
+                        <div class="card-icon icon-emerald">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M12 2l2.39 4.84L20 8l-4 3.89L17.05 18 12 15.4 6.95 18 8 11.89 4 8l5.61-1.16L12 2z" />
+                            </svg>
+                        </div>
+                        <h2 class="card-title">
+                            Answer
+                            <span class="card-subtitle">Grounded in your document</span>
+                        </h2>
+                    </div>
+
+                    <!-- Meta row -->
+                    <div class="meta-row">
+                        <p id="qtype-pill" hidden class="pill pill-indigo"></p>
+                        <p id="tool-pill" hidden class="pill pill-purple"></p>
+                    </div>
+
+                    <!-- Answer content -->
+                    <p id="answer-text" class="answer-text"></p>
+
+                    <!-- Sources -->
+                    <details id="sources" hidden class="sources-block">
+                        <summary class="sources-summary">
+                            <svg class="chev" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6" />
+                            </svg>
+                            <span>View Sources</span>
+                        </summary>
+                        <ul id="sources-list" class="sources-list"></ul>
+                    </details>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="elegant-footer">
+        <div class="footer-line" aria-hidden="true"></div>
+        <p>
+            Build by <span class="gradient-text">ROHAN VEMULA</span>
+        </p>
+    </footer>
+
+    <!-- Theme toggle script (inline so toggle works without app.js) -->
+    <script>
+        (function () {
+            const toggle = document.getElementById('theme-toggle');
+            const root = document.documentElement;
+
+            function setTheme(theme) {
+                root.setAttribute('data-theme', theme);
+                root.classList.toggle('dark', theme === 'dark');
+                localStorage.setItem('theme', theme);
+            }
+
+            toggle.addEventListener('click', () => {
+                const current = root.getAttribute('data-theme') || 'light';
+                setTheme(current === 'dark' ? 'light' : 'dark');
+            });
+        })();
+    </script>
+
+    <script src="app.js" defer></script>
+</body>
+
+</html>
